@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- AgentReview v1 payload budget (`#221`): the prose of a required review pack is now dropped
+  before any evidence or contract rule. Under the 8,000-character target cap, path-matched packs
+  kept their descriptions while domain rules were popped. Only the order changes; identities,
+  relations and the existing `contracts_context_reduced` record are kept. A new positive
+  `contracts_prose_only` impact says that every rule and pack identity survived, so a consumer
+  need not count that reduction as lost contract context.
+
 ### Added
 
 - AgentReview v1 MethodGuidance carrier (`#221`, V1-C2): bounded review-method guidance can

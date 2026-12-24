@@ -524,6 +524,9 @@ def _apply_payload_budget(payload: dict[str, Any], *, max_chars: int) -> tuple[d
 
     shrinkers = [
         ("aux_context", "auxiliary_context_reduced", _shrink_aux_context),
+        # A required pack's floor is its identity and relation. Its prose goes before any evidence or
+        # contract rule does: under a tight budget it must never be what displaces them.
+        ("contracts_context", "contracts_context_reduced", _shrink_required_pack_metadata),
         ("checks_context", "checks_context_reduced", _shrink_checks_context),
         ("evidence_context", "evidence_context_reduced", _shrink_evidence_context),
         # V1-C2 ladder policy: optional method guidance (advisory, lowest authority) goes before optional
@@ -536,7 +539,13 @@ def _apply_payload_budget(payload: dict[str, Any], *, max_chars: int) -> tuple[d
         ("chunk_hunks", "chunk_hunks_reduced", _shrink_chunk_hunks),
     ]
 
+    contracts_before = _contract_substance(working)
     while True:
+        impacts = list(coverage_impact)
+        # Positive marker, never inferred from absence: the contracts section was reduced and yet every
+        # rule and every pack identity is still there. A consumer may then not count it as a lost contract.
+        if "contracts_context" in omitted_sections and _contract_substance(working) == contracts_before:
+            impacts.append(payload_cost_model.CONTRACTS_PROSE_ONLY_IMPACT)
         current_truncation, current_len = stabilize_payload_truncation(
             working,
             TruncationMetadata(
@@ -545,7 +554,7 @@ def _apply_payload_budget(payload: dict[str, Any], *, max_chars: int) -> tuple[d
                 emitted_chars=0,
                 omitted_sections=list(omitted_sections),
                 truncation_reason="max_chars_exceeded",
-                coverage_impact=list(coverage_impact),
+                coverage_impact=impacts,
             ),
         )
         if current_len <= max_chars:
@@ -687,6 +696,36 @@ def _pop_method_guidance(payload: dict[str, Any], *, requiredness: str, loss_pre
         if not items:
             del chunk_context["method_guidance_context"]
         return True
+    return False
+
+
+def _contract_substance(payload: dict[str, Any]) -> str:
+    """What the contracts section asserts: every domain contract whole, every pack's identity floor."""
+    contracts = _get(_get(payload, "chunk_context"), "contracts_context")
+    if not isinstance(contracts, dict):
+        return ""
+    packs = contracts.get("review_packs") or []
+    return payload_cost_model.canonical_json({
+        "domain_contracts": contracts.get("domain_contracts") or [],
+        "review_packs": [
+            payload_cost_model.minimal_pack_context(item) if isinstance(item, dict) else item for item in packs
+        ],
+    })
+
+
+def _shrink_required_pack_metadata(payload: dict[str, Any]) -> bool:
+    packs = _get(_get(_get(payload, "chunk_context"), "contracts_context"), "review_packs")
+    if not isinstance(packs, list):
+        return False
+    for item in packs:
+        if not isinstance(item, dict) or not item.get("required"):
+            continue
+        floor_keys = payload_cost_model.required_pack_floor_keys(item)
+        optional_keys = [key for key in item if key not in floor_keys]
+        if optional_keys:
+            for key in optional_keys:
+                del item[key]
+            return True
     return False
 
 
