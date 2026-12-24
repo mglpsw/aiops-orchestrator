@@ -103,6 +103,8 @@ REQUIRED_CONTEXT_LOSS_PREFIXES: tuple[str, ...] = (
 # belongs to it must not be able to hide inside the contract registry. Consumers read the COMBINED tuple below.
 # Only the REQUIRED loss and an INVALID source are critical; the OPTIONAL loss (and the stale / unverifiable
 # reference notes) are typed and visible but are never an automatic blocker.
+CONTRACTS_PROSE_ONLY_IMPACT = "contracts_prose_only"
+
 METHOD_GUIDANCE_REQUIRED_LOSS_PREFIX = "required_method_guidance_context_lost:"
 METHOD_GUIDANCE_OPTIONAL_LOSS_PREFIX = "optional_method_guidance_context_lost:"
 METHOD_GUIDANCE_CRITICAL_LIMITATION_PREFIXES: tuple[str, ...] = (
@@ -3318,6 +3320,7 @@ def project_min_hunk_preserving_chars(
         "checks_context_reduced",
         "evidence_context_reduced",
         "contracts_context_reduced",
+        CONTRACTS_PROSE_ONLY_IMPACT,
     ]
     minimal_extra_limitations: list[str] = []
     if method_ctx is not None:
