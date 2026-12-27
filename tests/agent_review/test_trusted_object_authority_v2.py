@@ -297,6 +297,7 @@ def test_a_rejected_acquisition_followed_by_a_fresh_retry_still_refuses(tmp_path
 
 def test_process_restart_does_not_convert_a_rejected_acquisition_into_a_trusted_baseline(
     tmp_path: Path,
+    private_cas_temp_root: Path,
 ) -> None:
     """A first acquisition that is refused for resource reasons (a budget
     rejection standing in for "any rejected acquisition") must not leave
@@ -306,23 +307,35 @@ def test_process_restart_does_not_convert_a_rejected_acquisition_into_a_trusted_
     regardless of outcome; nothing persists between them to inherit."""
     repo, _c1, _c2, c3 = _linear_history_fixture(tmp_path)
 
-    stray_before = _count_stray_cas_dirs_v2()
+    stray_before = _count_stray_cas_dirs_v2(private_cas_temp_root)
     with pytest.raises(TrustedObjectAuthorityError) as excinfo:
         with open_trusted_object_authority_v2(repo, max_object_count=0):
             pass
     assert excinfo.value.reason_code == TRUSTED_OBJECT_AUTHORITY_BUDGET_EXCEEDED_REASON_V2
-    assert _count_stray_cas_dirs_v2() == stray_before, "a rejected acquisition leaked its private directory"
+    assert _count_stray_cas_dirs_v2(private_cas_temp_root) == stray_before, (
+        "a rejected acquisition leaked its private directory"
+    )
 
     # A fresh, independent, correctly-budgeted acquisition is entirely
     # unaffected by the rejected one that preceded it.
     with open_trusted_object_authority_v2(repo) as authority:
         resolved = resolve_commit_v2(repo_root=authority.trusted_repo_root, ref=c3)
         assert resolved == c3
-    assert _count_stray_cas_dirs_v2() == stray_before
+    assert _count_stray_cas_dirs_v2(private_cas_temp_root) == stray_before
 
 
-def _count_stray_cas_dirs_v2() -> int:
-    tmp_root = Path(tempfile.gettempdir())
+@pytest.fixture
+def private_cas_temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # The authority uses tempfile.mkdtemp without a dir. Give this test its
+    # own root so other xdist workers cannot change its leak census.
+    root = tmp_path / "cas-temp"
+    root.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(root))
+    monkeypatch.setenv("TMPDIR", str(root))
+    return root
+
+
+def _count_stray_cas_dirs_v2(tmp_root: Path) -> int:
     return sum(1 for p in tmp_root.glob("agent_review_g1c_cas_v2_*") if p.is_dir())
 
 
@@ -922,7 +935,9 @@ def test_fake_git_earlier_in_path_is_never_executed_by_authorization(
 
 
 def test_object_deleted_from_the_live_repository_mid_copy_is_a_typed_refusal(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    private_cas_temp_root: Path,
 ) -> None:
     """A concurrent writer to the LIVE (hostile, by threat model) repository
     can remove or replace an object between this module's directory
@@ -985,12 +1000,12 @@ def test_object_deleted_from_the_live_repository_mid_copy_is_a_typed_refusal(
 
     monkeypatch.setattr(os, "scandir", flaky_scandir)
 
-    stray_before = _count_stray_cas_dirs_v2()
+    stray_before = _count_stray_cas_dirs_v2(private_cas_temp_root)
     with pytest.raises(TrustedObjectAuthorityError) as excinfo:
         with open_trusted_object_authority_v2(repo):
             pytest.fail("should have raised before yielding an authority")
     assert excinfo.value.reason_code == authority_module.TRUSTED_OBJECT_AUTHORITY_ACQUISITION_FAILED_REASON_V2
-    assert _count_stray_cas_dirs_v2() == stray_before
+    assert _count_stray_cas_dirs_v2(private_cas_temp_root) == stray_before
     _ = c3
 
 

@@ -846,7 +846,9 @@ def test_supervisor_uses_qualified_bootstrap_runtime(tmp_path: Path, explicit_ov
     selected = sys.executable if explicit_override else "python3"
     # The trace witnesses execution of the production wrapper by the selected
     # real interpreter; a double returning OK cannot satisfy this control.
-    assert f"+ {selected} -I -S -c '" in result.stderr
+    # Bash 5.3 traces multiline arguments with ANSI-C quoting ($'...');
+    # older Bash uses single quotes. Both must witness the selected exec.
+    assert re.search(rf"(?m)^\++ exec {re.escape(shlex.quote(selected))} -I -S -c (?:\$)?'", result.stderr)
     assert "PR_SET_CHILD_SUBREAPER" in result.stderr
     phases = [json.loads(line) for line in argv_log.read_text().splitlines()]
     pip_phase = next(argv for argv in phases if re.search(r"/\.agent_review_stage\.[^ /]+/bin/python3$", argv[0]))

@@ -2576,7 +2576,9 @@ def test_lock_built_venv_executes_materialized_standalone_agentreview(tmp_path: 
     if "AGENT_REVIEW_PYTHON" not in env:
         py311 = shutil.which("python3.11")
         if py311:
-            env["AGENT_REVIEW_PYTHON"] = py311
+            # The namespace hides this checkout, including its .venv symlinks.
+            # Resolve the bootstrap executable before entering that namespace.
+            env["AGENT_REVIEW_PYTHON"] = str(Path(py311).resolve())
 
     # C7: hide the hosting checkout only inside a private mount namespace.
     # The real materialized installer must consume its own new stdlib helper.
