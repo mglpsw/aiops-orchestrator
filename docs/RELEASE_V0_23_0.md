@@ -8,7 +8,7 @@ separate subjects.
 ## Scope and numbering
 
 A MINOR release follows the existing stable-tag sequence. The accumulated
-change includes both compatible v1 corrections and substantial v2 feature and
+change includes both v1 corrections and substantial v2 feature and
 hardening work; a patch-only label would conceal the latter. The v1 goal is
 faithful material planning, truthful coverage, executable contract context and
 bounded MethodGuidance, with no implicit consumer migration or authority.
@@ -32,15 +32,23 @@ bounded MethodGuidance, with no implicit consumer migration or authority.
 ## Compatibility and boundaries
 
 The v1 and v2 contract identities remain explicit. AgentEscala currently pins
-`v0.22.0`; its #1090 repin requires a separately qualified candidate and
-post-repin real canary. The v2 lane remains shadow/informational, with no
-change of consumer authority. The Router and its WorkPC availability are
+v1 to `v0.22.0` and its independent v2 shadow lane to `v0.21.0`.
+AgentEscala #1090 must align the planner and builder character limits
+(`--max-chars-per-block`, currently 8000 in the consumer), pass checks and
+validation evidence, and select `semantic_pack` from the consumer contract
+context before intake. A SHA substitution alone fails the budget and
+contract-selection checks. Source qualification is Gate A; consumer
+compatibility (Gate B) and the CT104 real canary (Gate C) require their own
+evidence and authorization. The v2 lane remains shadow/informational, with
+its existing consumer authority. The Router and its WorkPC availability are
 separate operational subjects. This release candidate does not grant merge,
 production execution, paid fallback or readiness on a consumer.
 
-Rollback reference for subsequent toolrepo adoption is the immutable
-`v0.22.0` pin. A rollback changes the consumer configuration via its own
-qualified process; it does not restore deployed application or Router state.
+The v1 repin rollback restores the immutable `v0.22.0` pin and its compatible
+consumer workflow, contract pack and configuration through the consumer's
+qualified rollback process. Preserve the independent v2 shadow baseline
+at `v0.21.0`, including its compatible pack and configuration. Application
+and Router rollback procedures remain separately scoped.
 
 ## Release gates
 
