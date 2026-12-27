@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- V1-C2 planner: charge the prose-only marker only when an applicable required pack has removable metadata; a chunk with no applicable pack retains its previous hunk-preserving admission floor (#221).
+
 ### Fixed
 
 - AgentReview v1 payload budget (`#221`): the prose of a required review pack is now dropped

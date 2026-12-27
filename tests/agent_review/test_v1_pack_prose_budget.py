@@ -81,3 +81,22 @@ def test_a_payload_within_budget_is_untouched():
     assert _rules(payload) == RULE_IDS
     assert all("description" in pack for pack in _packs(payload))
     assert PROSE_ONLY not in payload.truncation.coverage_impact
+
+
+def test_no_pack_does_not_charge_unemittable_prose_only_marker_near_budget():
+    intake = _base_intake()
+    intake.target_profile = {}
+    context = intake.artifacts["file-diff-context"]["content"]
+    context["files"] = context["files"][:1]
+    context["coverage_requirements"]["should_review_files"] = []
+    intake.artifacts["full-diff"]["content"] = (
+        intake.artifacts["full-diff"]["content"].split("diff --git a/tests/")[0]
+        .replace("+token=123", "+value=1 # " + "x" * 3593)
+    )
+    plan = build_semantic_chunk_plan(intake.model_dump(mode="json"), max_blocks=1, max_chars_per_block=8000)
+    assert plan.chunks, plan.limitations
+    _, payloads = build_chunk_payloads(intake=intake, chunk_plan=plan, pr_brief=_brief(intake, plan), checks=None, validation_evidence=None)
+    assert payloads
+    payload = next(iter(payloads.values()))
+    assert PROSE_ONLY not in payload.truncation.coverage_impact
+    assert "chunk_hunks_reduced" not in payload.truncation.coverage_impact

@@ -718,10 +718,9 @@ def _shrink_required_pack_metadata(payload: dict[str, Any]) -> bool:
     if not isinstance(packs, list):
         return False
     for item in packs:
-        if not isinstance(item, dict) or not item.get("required"):
+        if not isinstance(item, dict):
             continue
-        floor_keys = payload_cost_model.required_pack_floor_keys(item)
-        optional_keys = [key for key in item if key not in floor_keys]
+        optional_keys = payload_cost_model.removable_required_pack_metadata_keys(item)
         if optional_keys:
             for key in optional_keys:
                 del item[key]

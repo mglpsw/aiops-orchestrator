@@ -2238,6 +2238,13 @@ def required_pack_floor_keys(pack: dict[str, Any]) -> frozenset[str]:
     return frozenset(base)
 
 
+def removable_required_pack_metadata_keys(pack: dict[str, Any]) -> list[str]:
+    if not pack.get("required"):
+        return []
+    floor_keys = required_pack_floor_keys(pack)
+    return [key for key in pack if key not in floor_keys]
+
+
 def minimal_pack_context(pack: dict[str, Any]) -> dict[str, Any]:
     min_pack: dict[str, Any] = {}
     if pack.get("id"):
@@ -3320,8 +3327,10 @@ def project_min_hunk_preserving_chars(
         "checks_context_reduced",
         "evidence_context_reduced",
         "contracts_context_reduced",
-        CONTRACTS_PROSE_ONLY_IMPACT,
     ]
+    full_packs = sanitized_full["chunk_context"]["contracts_context"].get("review_packs") or []
+    if any(isinstance(pack, dict) and removable_required_pack_metadata_keys(pack) for pack in full_packs):
+        coverage_impact.append(CONTRACTS_PROSE_ONLY_IMPACT)
     minimal_extra_limitations: list[str] = []
     if method_ctx is not None:
         # The ladder's terminal state keeps REQUIRED guidance (the floor) and records one typed
