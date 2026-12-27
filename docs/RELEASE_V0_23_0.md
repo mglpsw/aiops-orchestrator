@@ -27,7 +27,9 @@ bounded MethodGuidance, with no implicit consumer migration or authority.
   obligation kept separate from runtime, release and consumer decisions.
 - Offline validation portability: Bash trace and mount-namespace bootstrap
   tests remain discriminating independently of the host Bash version and a
-  venv symlink hidden with the checkout.
+  venv symlink hidden with the checkout. Private CAS cleanup tests use a
+  per-test temporary root so unrelated parallel acquisitions cannot change
+  their leak census.
 
 ## Compatibility and boundaries
 
