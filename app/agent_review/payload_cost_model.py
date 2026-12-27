@@ -103,6 +103,8 @@ REQUIRED_CONTEXT_LOSS_PREFIXES: tuple[str, ...] = (
 # belongs to it must not be able to hide inside the contract registry. Consumers read the COMBINED tuple below.
 # Only the REQUIRED loss and an INVALID source are critical; the OPTIONAL loss (and the stale / unverifiable
 # reference notes) are typed and visible but are never an automatic blocker.
+CONTRACTS_PROSE_ONLY_IMPACT = "contracts_prose_only"
+
 METHOD_GUIDANCE_REQUIRED_LOSS_PREFIX = "required_method_guidance_context_lost:"
 METHOD_GUIDANCE_OPTIONAL_LOSS_PREFIX = "optional_method_guidance_context_lost:"
 METHOD_GUIDANCE_CRITICAL_LIMITATION_PREFIXES: tuple[str, ...] = (
@@ -2236,6 +2238,13 @@ def required_pack_floor_keys(pack: dict[str, Any]) -> frozenset[str]:
     return frozenset(base)
 
 
+def removable_required_pack_metadata_keys(pack: dict[str, Any]) -> list[str]:
+    if not pack.get("required"):
+        return []
+    floor_keys = required_pack_floor_keys(pack)
+    return [key for key in pack if key not in floor_keys]
+
+
 def minimal_pack_context(pack: dict[str, Any]) -> dict[str, Any]:
     min_pack: dict[str, Any] = {}
     if pack.get("id"):
@@ -3319,6 +3328,9 @@ def project_min_hunk_preserving_chars(
         "evidence_context_reduced",
         "contracts_context_reduced",
     ]
+    full_packs = sanitized_full["chunk_context"]["contracts_context"].get("review_packs") or []
+    if any(isinstance(pack, dict) and removable_required_pack_metadata_keys(pack) for pack in full_packs):
+        coverage_impact.append(CONTRACTS_PROSE_ONLY_IMPACT)
     minimal_extra_limitations: list[str] = []
     if method_ctx is not None:
         # The ladder's terminal state keeps REQUIRED guidance (the floor) and records one typed
