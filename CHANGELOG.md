@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.23.0 - 2026-12-27 - AgentReview v1 contract context and standalone v2 hardening
+
+### Fixed
+
+- Offline release validation: recognize Bash 5.3 ANSI-C xtrace quoting while requiring the actual selected bootstrap `exec`; resolve the venv symlink to the interpreter before hiding the checkout in the standalone distribution test.
+
 - V1-C2 planner: charge the prose-only marker only when an applicable required pack has removable metadata; a chunk with no applicable pack retains its previous hunk-preserving admission floor (#221).
 
 ### Fixed
