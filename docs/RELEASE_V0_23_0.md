@@ -37,9 +37,12 @@ AgentEscala #1090 must align the planner and builder character limits
 (`--max-chars-per-block`, currently 8000 in the consumer), pass checks and
 validation evidence, and select `semantic_pack` from the consumer contract
 context before intake. A SHA substitution alone fails the budget and
-contract-selection checks. Source qualification is Gate A; consumer
-compatibility (Gate B) and the CT104 real canary (Gate C) require their own
-evidence and authorization. The v2 lane remains shadow/informational, with
+contract-selection checks. Gate A qualifies the engine source; Gate B
+qualifies the consumer projection and material configuration; Gate C
+qualifies the exact engine–target–configuration pair, with evidence for
+both members. The CT104 real canary is a distinct operational step that
+requires its own authorization and evidence. See the
+[execution roadmap](../campaign/agent-review-v1-freeze/04_EXECUTION_ROADMAP.md). The v2 lane remains shadow/informational, with
 its existing consumer authority. The Router and its WorkPC availability are
 separate operational subjects. This release candidate does not grant merge,
 production execution, paid fallback or readiness on a consumer.
