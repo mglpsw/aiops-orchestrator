@@ -2259,6 +2259,25 @@ def minimal_pack_context(pack: dict[str, Any]) -> dict[str, Any]:
     return min_pack
 
 
+def contract_preserving_context(contracts_ctx: dict[str, Any]) -> dict[str, Any]:
+    """The shrink-ladder floor before any applicable contract or pack is dropped.
+
+    Only required-pack metadata can be removed before the builder starts
+    removing contract substance. Keep optional packs whole and all domain
+    contracts whole, including their rules. This is the same boundary used
+    by the builder's positive contracts_prose_only marker.
+    """
+    if not isinstance(contracts_ctx, dict):
+        return {"domain_contracts": [], "review_packs": []}
+    return clean_contracts_context_for_payload({
+        "domain_contracts": copy.deepcopy(contracts_ctx.get("domain_contracts") or []),
+        "review_packs": [
+            minimal_pack_context(item) if isinstance(item, dict) and item.get("required") else copy.deepcopy(item)
+            for item in (contracts_ctx.get("review_packs") or [])
+        ],
+    })
+
+
 def minimal_contracts_context(contracts_ctx: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(contracts_ctx, dict):
         return {"domain_contracts": [], "review_packs": []}
@@ -3186,6 +3205,7 @@ def project_min_hunk_preserving_chars(
     validation_evidence: dict[str, Any] | None,
     hunks: dict[str, str],
     created_at: str | None,
+    preserve_contract_rules: bool = False,
 ) -> int:
     chunk_id = worst_case_chunk_id(max_blocks)
     order_index = worst_case_order_index(max_blocks)
@@ -3316,7 +3336,10 @@ def project_min_hunk_preserving_chars(
     minimal_context = {
         "files": display_files,
         "chunk_hunks": chunk_hunks_full,
-        "contracts_context": minimal_contracts_context(contracts_ctx),
+        "contracts_context": (
+            contract_preserving_context(contracts_ctx)
+            if preserve_contract_rules else minimal_contracts_context(contracts_ctx)
+        ),
         "evidence_context": minimal_evidence_context(evidence_ctx),
         "checks_context": minimal_checks_context(checks_ctx),
         "aux_context": dict(MINIMAL_AUX_CONTEXT),

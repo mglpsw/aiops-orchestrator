@@ -105,6 +105,7 @@ def build_semantic_chunk_plan(
     checks: dict[str, Any] | None = None,
     validation_evidence: dict[str, Any] | None = None,
     optional_limitations: list[str] | None = None,
+    preserve_contract_rules: bool = False,
 ) -> SemanticChunkPlan:
     # P2-10 (PR #227 exact-HEAD adversarial review, round 3): max_blocks<=0
     # was previously accepted. `ordered[:max_blocks]` uses Python negative
@@ -120,6 +121,9 @@ def build_semantic_chunk_plan(
         raise IntakeValidationError("max_blocks_invalid")
     if not isinstance(max_chars_per_block, int) or isinstance(max_chars_per_block, bool) or max_chars_per_block <= 0:
         raise IntakeValidationError("max_chars_per_block_invalid")
+
+    if not isinstance(preserve_contract_rules, bool):
+        raise IntakeValidationError("preserve_contract_rules_invalid")
 
     limitations = validate_intake_contract(intake)
     target_repo = str(intake.get("target_repo", "unknown"))
@@ -309,6 +313,7 @@ def build_semantic_chunk_plan(
             validation_evidence=effective_validation_evidence,
             hunks=hunks,
             created_at=created_at,
+            preserve_contract_rules=preserve_contract_rules,
         )
 
     # Amendment 2 (rev.3): packing decisions feed `chunk_plan.limitations`,

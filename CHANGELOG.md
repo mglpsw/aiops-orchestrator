@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.24.0 - 2026-12-28 - AgentReview v1 contract-preserving packing
+
+### Added
+
+- AgentReview v1: opt-in `--preserve-contract-rules` on the semantic chunk planner. The packing projection prices all applicable domain rules and review-pack identities before the builder's contract-substance shrink stage. It retains the existing hunk and required MethodGuidance floors, permits only the same required-pack prose removal as the builder, and reports an oversize/missing file when the protected floor cannot fit. Existing callers retain the prior hunk-preserving mode unless they choose the new option (#221, AgentEscala#869).
+
 ## v0.23.0 - 2026-12-27 - AgentReview v1 contract context and standalone v2 hardening
 
 ### Fixed

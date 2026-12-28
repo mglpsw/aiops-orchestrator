@@ -100,3 +100,73 @@ def test_no_pack_does_not_charge_unemittable_prose_only_marker_near_budget():
     payload = next(iter(payloads.values()))
     assert PROSE_ONLY not in payload.truncation.coverage_impact
     assert "chunk_hunks_reduced" not in payload.truncation.coverage_impact
+
+
+def test_contract_preserving_plan_splits_files_before_losing_applicable_rules():
+    intake = _intake()
+    files = ["backend/api/shifts.py", "backend/api/slots.py"]
+    intake.artifacts["file-diff-context"]["content"] = {
+        "files": [
+            {"path": path, "status": "modified", "summary": "api"} for path in files
+        ],
+        "coverage_requirements": {
+            "must_review_files": files,
+            "should_review_files": [],
+            "may_summarize_files": [],
+        },
+    }
+    intake.artifacts["full-diff"]["content"] = "\n".join(
+        f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -1,1 +1,15 @@\n"
+        + "\n".join(f"+value_{i} = compute_window(index_{i}, offset_{i})" for i in range(15))
+        for path in files
+    )
+
+    def build(preserve: bool):
+        plan = build_semantic_chunk_plan(
+            intake.model_dump(mode="json"), max_blocks=4, max_chars_per_block=7000,
+            preserve_contract_rules=preserve,
+        )
+        _, payloads = build_chunk_payloads(
+            intake=intake, chunk_plan=plan, pr_brief=_brief(intake, plan),
+            checks=None, validation_evidence=None,
+        )
+        return plan, list(payloads.values())
+
+    legacy_plan, legacy_payloads = build(False)
+    assert legacy_plan.status == "complete"
+    assert len(legacy_plan.chunks) == 1
+    assert len(_rules(legacy_payloads[0])) < len(RULE_IDS)
+
+    strict_plan, strict_payloads = build(True)
+    assert strict_plan.status == "complete"
+    assert len(strict_plan.chunks) == 2
+    assert {path for chunk in strict_plan.chunks for path in chunk.files} == set(files)
+    for payload in strict_payloads:
+        assert _rules(payload) == RULE_IDS
+        assert sorted(pack["id"] for pack in _packs(payload)) == ["admin", "calendar"]
+        assert "chunk_hunks_reduced" not in payload.truncation.coverage_impact
+        if "contracts_context_reduced" in payload.truncation.coverage_impact:
+            assert PROSE_ONLY in payload.truncation.coverage_impact
+        assert payload.truncation.emitted_chars <= 7000
+
+
+def test_contract_preserving_plan_refuses_a_single_file_if_rules_cannot_fit():
+    intake = _intake()
+    context = intake.artifacts["file-diff-context"]["content"]
+    context["files"] = context["files"][:1]
+    context["coverage_requirements"]["should_review_files"] = []
+    intake.artifacts["full-diff"]["content"] = (
+        intake.artifacts["full-diff"]["content"].split("diff --git a/tests/")[0]
+    )
+    legacy = build_semantic_chunk_plan(
+        intake.model_dump(mode="json"), max_blocks=2, max_chars_per_block=5500
+    )
+    assert legacy.chunks
+
+    strict = build_semantic_chunk_plan(
+        intake.model_dump(mode="json"), max_blocks=2, max_chars_per_block=5500,
+        preserve_contract_rules=True,
+    )
+    assert not strict.chunks
+    assert strict.status == "degraded"
+    assert "must_review_payload_oversize:backend/api/shifts.py" in strict.limitations
