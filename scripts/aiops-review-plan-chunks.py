@@ -33,6 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", required=True)
     parser.add_argument("--max-blocks", type=int, default=6)
     parser.add_argument("--max-chars-per-block", type=int, default=24_000)
+    parser.add_argument(
+        "--preserve-contract-rules",
+        action="store_true",
+        help="Price chunks before any applicable contract rule or pack identity can be dropped.",
+    )
     # Optional, additive (aiops-orchestrator#225 rev.3 Amendment 1): when the
     # operator supplies the same --checks / --validation-evidence documents
     # the builder will later be given explicitly, the planner's real-hunk
@@ -81,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
             # omitted or approximated source here could under-estimate the
             # real hunk-preserving floor.
             optional_limitations=[*checks_limitations, *ve_limitations],
+            preserve_contract_rules=args.preserve_contract_rules,
         )
     except IntakeValidationError as exc:
         return _fail_json("intake_invalid", str(exc), limitations=["intake_invalid"])
